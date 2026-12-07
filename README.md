@@ -16,7 +16,7 @@ Installs a custom font from a network share, registers it in Windows, and refres
 
 ## What It Does
 
-1. Checks admin rights.
+1. Validates the explicitly supplied existing .ttf or .otf file, then checks admin rights.
 2. Copies the font file → `%WINDIR%\Fonts`.
 3. Updates registry:
    `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts`
@@ -29,7 +29,7 @@ Installs a custom font from a network share, registers it in Windows, and refres
 Run from an elevated console:
 
 ```powershell
-powershell.exe -ExecutionPolicy Bypass -File .\Install-Font.ps1
+powershell.exe -ExecutionPolicy Bypass -File .\Install-Font.ps1 -FontFilePath "\\server\share\font.ttf"
 ```
 
 ### Exit Codes
@@ -54,7 +54,7 @@ powershell.exe -ExecutionPolicy Bypass -File .\Install-Font.ps1
 **Install command:**
 
 ```text
-powershell.exe -ExecutionPolicy Bypass -File Install-Font.ps1
+powershell.exe -ExecutionPolicy Bypass -File Install-Font.ps1 -FontFilePath "\\server\share\font.ttf"
 ```
 
 **Detection options:**

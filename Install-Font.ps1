@@ -1,7 +1,10 @@
 # Install-Font.ps1
 # PowerShell 5.1
 
-$fontFilePath = "\\SERVER PATH TO FONT"
+[CmdletBinding()]
+param(
+    [string]$FontFilePath
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -10,17 +13,30 @@ function Test-Admin {
     $p  = New-Object Security.Principal.WindowsPrincipal($id)
     return $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
-if (-not (Test-Admin)) { exit 3 }
 
+# Validate the explicit source before touching Windows font state.
 try {
-    $fontFilePath = $fontFilePath.TrimEnd('\\','/')
-    $fontFileName = [System.IO.Path]::GetFileName($fontFilePath)
-    $fontNameCore = [System.IO.Path]::GetFileNameWithoutExtension($fontFilePath)
-    $ext          = ([System.IO.Path]::GetExtension($fontFilePath)).ToLowerInvariant()
-    $fontsDir     = Join-Path $env:WINDIR 'Fonts'
-} catch { exit 2 }
+    if ([string]::IsNullOrWhiteSpace($FontFilePath)) {
+        throw 'Specify -FontFilePath with an existing .ttf or .otf file.'
+    }
+    $fontSource = Get-Item -LiteralPath $FontFilePath -ErrorAction Stop
+    if ($fontSource -isnot [System.IO.FileInfo]) {
+        throw 'The font source must be a file.'
+    }
+    $fontFilePath = $fontSource.FullName
+    $fontFileName = $fontSource.Name
+    $fontNameCore = [System.IO.Path]::GetFileNameWithoutExtension($fontFileName)
+    $ext          = $fontSource.Extension.ToLowerInvariant()
+    if ($ext -notin @('.ttf', '.otf')) {
+        throw 'Only .ttf and .otf font files are supported.'
+    }
+} catch {
+    Write-Error ("Invalid font source: {0}" -f $_.Exception.Message) -ErrorAction Continue
+    exit 2
+}
 
-if (-not (Test-Path -LiteralPath $fontFilePath)) { exit 2 }
+if (-not (Test-Admin)) { exit 3 }
+$fontsDir = Join-Path $env:WINDIR 'Fonts'
 
 function Set-FontRegistryValue {
     param($DisplayName,$FileName)
@@ -55,7 +71,7 @@ function Invoke-FontChangeBroadcast {
 $suffix = switch ($ext) {
     '.otf' { '(OpenType)' }
     '.ttf' { '(TrueType)' }
-    default { '(TrueType)' }
+    default { throw 'Unsupported font extension.' }
 }
 $displayName = "$fontNameCore $suffix"
 
@@ -70,6 +86,6 @@ try {
     exit 0
 }
 catch {
-    Write-Error ("Font install failed: {0}" -f $_.Exception.Message)
+    Write-Error ("Font install failed: {0}" -f $_.Exception.Message) -ErrorAction Continue
     exit 1
 }
