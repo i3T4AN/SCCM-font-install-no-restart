@@ -66,6 +66,6 @@ powershell.exe -ExecutionPolicy Bypass -File Install-Font.ps1 -FontFilePath "\\s
 
 ## Notes
 
-* Idempotent: reruns won’t break existing installs.
-* To update: replace font file on network share and redeploy.
+* Idempotent: reruns with identical font content refresh registration without recopying.
+* If the installed font differs from the requested source, the script returns exit code 1 without overwriting or changing registry metadata. Use your approved font update process before redeploying.
 * To uninstall: remove file and registry value, then rebroadcast font change.

@@ -78,11 +78,26 @@ $displayName = "$fontNameCore $suffix"
 $destPath = Join-Path $fontsDir $fontFileName
 
 try {
-    if (-not (Test-Path -LiteralPath $destPath)) {
-        Copy-Item -LiteralPath $fontFilePath -Destination $destPath -Force
+    $alreadyInstalled = Test-Path -LiteralPath $destPath
+    if ($alreadyInstalled) {
+        # Do not register a different existing font under the requested name.
+        $sourceHash = (Get-FileHash -LiteralPath $fontFilePath -Algorithm SHA256).Hash
+        $installedHash = (Get-FileHash -LiteralPath $destPath -Algorithm SHA256).Hash
+        if ($sourceHash -ne $installedHash) {
+            throw "A different font file already exists at '$destPath'. Remove or replace it through the approved font update process."
+        }
+    }
+    else {
+        Copy-Item -LiteralPath $fontFilePath -Destination $destPath
     }
     Set-FontRegistryValue -DisplayName $displayName -FileName $fontFileName
     Invoke-FontChangeBroadcast
+    if ($alreadyInstalled) {
+        Write-Output "Font already installed (identical content): $fontFileName"
+    }
+    else {
+        Write-Output "Font installed: $fontFileName"
+    }
     exit 0
 }
 catch {
