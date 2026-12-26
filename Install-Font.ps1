@@ -1,3 +1,8 @@
+# i3T4AN (Ethan Blair)
+# Project: SCCM-font-install-no-restart
+# File: Install-Font.ps1
+# First tracked: 2025-08-26
+
 # Install-Font.ps1
 # PowerShell 5.1
 
@@ -46,7 +51,6 @@ function Set-FontRegistryValue {
     $key.Close(); $base.Close()
 }
 
-# Import SendMessageTimeout without 'using' directives
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
